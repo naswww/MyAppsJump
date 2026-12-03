@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.tv.home.jump"
+    android:versionCode="13"
+    android:versionName="1.10.0">
+
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.type.television" android:required="false" />
+
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 本地 adb socket（127.0.0.1:5555）清理影视后台所需，normal 权限免授权 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 悬浮窗权限：Android 豁免“后台启动 Activity”限制的官方条件之一 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <application
+        android:allowBackup="false"
+        android:label="我的应用跳板"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+
+        <!-- 无界面跳板：被拉起/被点击后立即跳到聚好看“我的应用”页并结束 -->
+        <activity
+            android:name=".JumpActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 开机广播：LOCKED_BOOT_COMPLETED（Direct Boot 早期）优先，BOOT_COMPLETED 兜底。
+             directBootAware 让 receiver 在用户解锁前就能收到早期广播，抢在固件延迟的
+             BOOT_COMPLETED（实测晚 ~80s）之前排闹钟。 -->
+        <receiver
+            android:name=".BootReceiver"
+            android:directBootAware="true"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 定时重试：由 AlarmManager 的显式 PendingIntent 触发 -->
+        <receiver
+            android:name=".RetryReceiver"
+            android:enabled="true"
+            android:exported="false" />
+    </application>
+</manifest>
